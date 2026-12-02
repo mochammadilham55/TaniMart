@@ -22,9 +22,18 @@
             <section class="card">
                 <div class="card-body">
                     <h2 class="h6 fw-bold text-brand-dark mb-3">Metode Pembayaran</h2>
+                    @php
+                        $methods = [
+                            'transfer' => ['Transfer Bank', 'Upload bukti transfer setelah pesan.'],
+                            'cod' => ['Bayar di Tempat (COD)', 'Bayar tunai saat pesanan tiba.'],
+                        ];
+                        if ($qrisEnabled) {
+                            $methods['qris'] = ['QRIS (Midtrans)', 'Pindai dengan e-wallet atau m-banking. Terkonfirmasi otomatis.'];
+                        }
+                    @endphp
                     <div class="row g-3">
-                        @foreach (['transfer' => ['Transfer Bank', 'Upload bukti transfer setelah pesan.'], 'cod' => ['Bayar di Tempat (COD)', 'Bayar tunai saat pesanan tiba.']] as $value => [$label, $hint])
-                            <div class="col-sm-6">
+                        @foreach ($methods as $value => [$label, $hint])
+                            <div class="{{ count($methods) > 2 ? 'col-sm-4' : 'col-sm-6' }}">
                                 <label class="d-block h-100">
                                     <input type="radio" name="method" value="{{ $value }}" class="choice-input visually-hidden" @checked(old('method', 'transfer') === $value)>
                                     <span class="choice-box p-3 h-100">

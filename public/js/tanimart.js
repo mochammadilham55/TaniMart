@@ -80,3 +80,17 @@ $(document).on('click', '[data-copy]', function () {
         });
     }
 });
+
+$(function () {
+    var $state = $('[data-qris-status]');
+    if (!$state.length) return;
+    var url = $state.data('qris-status');
+    var timer = setInterval(function () {
+        $.getJSON(url).done(function (res) {
+            if (res.paid || res.expired) {
+                clearInterval(timer);
+                window.location.reload();
+            }
+        });
+    }, 5000);
+});

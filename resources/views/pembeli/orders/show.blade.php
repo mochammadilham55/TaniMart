@@ -75,7 +75,7 @@
                 <div class="card-body small">
                     <h2 class="h6 fw-bold text-brand-dark">Pembayaran</h2>
                     @if ($payment)
-                        <p class="mb-0">{{ $payment->method === 'cod' ? 'Bayar di Tempat (COD)' : 'Transfer Bank' }} · <x-badge :status="$payment->status" /></p>
+                        <p class="mb-0">{{ $payment->methodLabel(true) }} · <x-badge :status="$payment->status" /></p>
 
                         @if ($payment->proof_image)
                             <a href="{{ asset('storage/'.$payment->proof_image) }}" target="_blank" rel="noopener">
@@ -92,8 +92,28 @@
                             </div>
                         @endif
 
-                        @if ($payment->status === 'ditolak')
+                        @if ($payment->status === 'ditolak' && ! $payment->isQris())
                             <p class="small mt-2 mb-0" style="color: #8E1F14;">Bukti pembayaran ditolak. Silakan unggah ulang.</p>
+                        @endif
+
+                        @if ($payment->isQris() && $order->status === 'pending' && $payment->status !== 'dikonfirmasi')
+                            <div class="border rounded p-3 mt-3 text-center">
+                                @if ($payment->hasActiveQr())
+                                    <p class="fw-semibold mb-2">Pindai QRIS untuk membayar</p>
+                                    <img src="{{ $payment->qr_url }}" alt="Kode QRIS" class="img-fluid" style="max-width: 15rem;">
+                                    <p class="fw-bold mt-2 mb-0">Rp {{ number_format($payment->amount, 0, ',', '.') }}</p>
+                                    <p class="text-secondary mb-1">Berlaku sampai {{ $payment->expires_at->format('H:i') }}</p>
+                                    <p class="text-secondary mb-0" data-qris-status="{{ route('pembeli.orders.qris.status', $order) }}">Menunggu pembayaran...</p>
+                                @else
+                                    <p class="mb-2">{{ $payment->qr_url ? 'QRIS sudah kedaluwarsa.' : 'QRIS belum dibuat.' }}</p>
+                                    <form method="POST" action="{{ route('pembeli.orders.qris', $order) }}">
+                                        @csrf
+                                        <button class="btn btn-primary btn-sm w-100 fw-semibold">{{ $payment->qr_url ? 'Buat QRIS Baru' : 'Buat QRIS' }}</button>
+                                    </form>
+                                @endif
+                            </div>
+                        @elseif ($payment->isQris() && $payment->status === 'dikonfirmasi')
+                            <p class="mt-2 mb-0 text-success fw-semibold">Pembayaran QRIS diterima.</p>
                         @endif
 
                         @if ($payment->method === 'transfer' && $order->status === 'pending' && $payment->status !== 'dikonfirmasi')

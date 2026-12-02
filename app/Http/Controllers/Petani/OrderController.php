@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Petani;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\MidtransQris;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,8 +39,13 @@ class OrderController extends Controller
             return back()->with('error', 'Hanya pesanan Pending yang dapat dikonfirmasi.');
         }
 
-        if ($order->payment?->method === 'transfer' && $order->payment->status !== Payment::STATUS_DIKONFIRMASI) {
+        $payment = $order->payment;
+        if ($payment?->method === Payment::METHOD_TRANSFER && $payment->status !== Payment::STATUS_DIKONFIRMASI) {
             return back()->with('error', 'Konfirmasi pembayaran transfer terlebih dahulu di menu Pembayaran.');
+        }
+
+        if ($payment?->isQris() && $payment->status !== Payment::STATUS_DIKONFIRMASI) {
+            return back()->with('error', 'Pembeli belum membayar lewat QRIS. Pesanan bisa dikonfirmasi setelah pembayaran terkonfirmasi otomatis.');
         }
 
         $order->update(['status' => Order::STATUS_DIPROSES]);
@@ -61,10 +67,21 @@ class OrderController extends Controller
             }
             $order->update(['status' => Order::STATUS_DIBATALKAN]);
 
-            if ($order->payment?->method === 'cod') {
-                $order->payment->update(['status' => Payment::STATUS_DITOLAK]);
+            $payment = $order->payment;
+            if ($payment && ($payment->method === Payment::METHOD_COD
+                || ($payment->isQris() && $payment->status !== Payment::STATUS_DIKONFIRMASI))) {
+                $payment->update(['status' => Payment::STATUS_DITOLAK]);
             }
         });
+
+        $payment = $order->payment;
+        if ($payment?->isQris()) {
+            if ($payment->status === Payment::STATUS_DIKONFIRMASI) {
+                return back()->with('success', 'Pesanan ditolak dan stok dikembalikan. Pembeli sudah membayar lewat QRIS, lakukan pengembalian dana lewat dashboard Midtrans.');
+            }
+
+            app(MidtransQris::class)->cancel($payment);
+        }
 
         return back()->with('success', 'Pesanan ditolak dan stok dikembalikan.');
     }

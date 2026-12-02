@@ -27,7 +27,7 @@
                             <td class="fw-medium">#{{ $o->id }}<span class="d-block small fw-normal text-secondary">{{ $o->buyer->name }} · {{ $o->created_at->format('d M Y') }}</span></td>
                             <td class="text-secondary">{{ $o->items->map(fn ($i) => $i->product->farmer?->name)->unique()->join(', ') }}</td>
                             <td>Rp {{ number_format($o->grandTotal(), 0, ',', '.') }}</td>
-                            <td>{{ $o->payment?->method === 'cod' ? 'COD' : 'Transfer' }} <x-badge :status="$o->payment?->status ?? 'menunggu'" /></td>
+                            <td>{{ $o->payment?->methodLabel() ?? 'Transfer' }} <x-badge :status="$o->payment?->status ?? 'menunggu'" /></td>
                             <td><x-badge :status="$o->status" /></td>
                             <td class="text-end"><a href="{{ route('admin.orders.show', $o) }}" class="btn btn-outline-secondary btn-sm">Detail</a></td>
                         </tr>

@@ -49,7 +49,7 @@
             <section class="card">
                 <div class="card-body small">
                     <h2 class="h6 fw-bold text-brand-dark">Pembayaran</h2>
-                    <p class="mb-0">{{ $payment?->method === 'cod' ? 'COD' : 'Transfer Bank' }} · <x-badge :status="$payment?->status ?? 'menunggu'" /></p>
+                    <p class="mb-0">{{ $payment?->methodLabel(true) ?? 'Transfer Bank' }} · <x-badge :status="$payment?->status ?? 'menunggu'" /></p>
                     @if ($payment?->proof_image)
                         <a href="{{ asset('storage/'.$payment->proof_image) }}" target="_blank" rel="noopener">
                             <img src="{{ asset('storage/'.$payment->proof_image) }}" alt="Bukti pembayaran" class="img-fluid rounded border mt-3" style="max-height: 12rem;"></a>
@@ -66,6 +66,8 @@
                 </form>
                 @if ($payment?->method === 'transfer' && $payment->status !== 'dikonfirmasi')
                     <p class="small text-secondary mb-0">Transfer harus dikonfirmasi dulu di menu <a href="{{ route('petani.payments.index') }}" class="fw-semibold">Pembayaran</a>.</p>
+                @elseif ($payment?->isQris() && $payment->status !== 'dikonfirmasi')
+                    <p class="small text-secondary mb-0">Menunggu pembeli membayar lewat QRIS. Pembayaran terkonfirmasi otomatis.</p>
                 @endif
                 <form method="POST" action="{{ route('petani.orders.reject', $order->id) }}" onsubmit="return confirm('Tolak pesanan ini? Stok akan dikembalikan.')">
                     @csrf @method('PATCH')

@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Services\MidtransQris;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class CheckoutController extends Controller
 {
@@ -31,6 +33,7 @@ class CheckoutController extends Controller
             'shipping' => $shipping,
             'subtotal' => $subtotal,
             'grand' => $subtotal + $shipping * $groups->count(),
+            'qrisEnabled' => MidtransQris::enabled(),
         ]);
     }
 
@@ -38,7 +41,7 @@ class CheckoutController extends Controller
     {
         $data = $request->validate([
             'shipping_address' => ['required', 'string', 'min:10', 'max:500'],
-            'method' => ['required', Rule::in(['transfer', 'cod'])],
+            'method' => ['required', Rule::in($this->availableMethods())],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -50,13 +53,47 @@ class CheckoutController extends Controller
             return redirect()->route('pembeli.cart.index')->with('error', $e->getMessage());
         }
 
-        if ($orders->count() === 1) {
-            return redirect()->route('pembeli.orders.show', $orders->first())
-                ->with('success', 'Pesanan berhasil dibuat.'.($data['method'] === 'transfer' ? ' Silakan upload bukti pembayaran.' : ''));
+        $qrisFailed = $data['method'] === Payment::METHOD_QRIS && $this->createQrisCharges($orders);
+
+        $hint = match ($data['method']) {
+            Payment::METHOD_TRANSFER => ' Silakan upload bukti pembayaran.',
+            Payment::METHOD_QRIS => ' Silakan pindai kode QRIS untuk membayar.',
+            default => '',
+        };
+
+        $redirect = $orders->count() === 1
+            ? redirect()->route('pembeli.orders.show', $orders->first())->with('success', 'Pesanan berhasil dibuat.'.$hint)
+            : redirect()->route('pembeli.orders.index')->with('success', "Pesanan berhasil dibuat ({$orders->count()} pesanan, satu per petani).".$hint);
+
+        return $qrisFailed
+            ? $redirect->with('warning', 'QRIS belum berhasil dibuat. Buka detail pesanan lalu tekan "Buat QRIS".')
+            : $redirect;
+    }
+
+    private function availableMethods(): array
+    {
+        return array_filter([
+            Payment::METHOD_TRANSFER,
+            Payment::METHOD_COD,
+            MidtransQris::enabled() ? Payment::METHOD_QRIS : null,
+        ]);
+    }
+
+    private function createQrisCharges($orders): bool
+    {
+        $gateway = app(MidtransQris::class);
+        $failed = false;
+
+        foreach ($orders as $order) {
+            try {
+                $gateway->charge($order->payment);
+            } catch (Throwable $e) {
+                report($e);
+                $failed = true;
+            }
         }
 
-        return redirect()->route('pembeli.orders.index')
-            ->with('success', "Pesanan berhasil dibuat ({$orders->count()} pesanan, satu per petani).");
+        return $failed;
     }
 
     private function placeOrders($user, array $data)

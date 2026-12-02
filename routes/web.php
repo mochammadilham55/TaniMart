@@ -19,3 +19,4 @@ require __DIR__.'/modules/1-akun-admin.php';
 require __DIR__.'/modules/2-produk.php';
 require __DIR__.'/modules/3-belanja.php';
 require __DIR__.'/modules/4-pesanan-masuk.php';
+require __DIR__.'/modules/5-midtrans.php';

@@ -26,7 +26,7 @@
                     <div class="d-flex align-items-center justify-content-between small mt-2">
                         <span class="fw-bold text-brand-dark">Rp {{ number_format($order->grandTotal(), 0, ',', '.') }}</span>
                         @if ($order->payment)
-                            <span class="text-secondary">{{ $order->payment->method === 'cod' ? 'COD' : 'Transfer' }} · <x-badge :status="$order->payment->status" /></span>
+                            <span class="text-secondary">{{ $order->payment->methodLabel() }} · <x-badge :status="$order->payment->status" /></span>
                         @endif
                     </div>
                 </div>

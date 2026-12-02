@@ -90,6 +90,9 @@ Variabel khusus aplikasi di `.env`:
 | `TANIMART_SHIPPING_COST` | Ongkos kirim tetap per pesanan (Rp) | `10000` |
 | `TANIMART_AUTO_COMPLETE_DAYS` | Pesanan berstatus Dikirim otomatis menjadi Selesai setelah sekian hari jika pembeli tidak menekan "Pesanan Diterima" | `7` |
 | `TANIMART_ADMIN_WHATSAPP` | Nomor WhatsApp admin untuk tombol "Hubungi Admin" di halaman login dan lupa password (format `628xxxxxxxxxx`). Kosong berarti tombol disembunyikan | kosong |
+| `MIDTRANS_SERVER_KEY` | Server Key Midtrans (sandbox atau production) untuk pembayaran QRIS. Kosong berarti pilihan QRIS disembunyikan saat checkout | kosong |
+| `MIDTRANS_IS_PRODUCTION` | `false` memakai sandbox Midtrans, `true` memakai production | `false` |
+| `MIDTRANS_QRIS_EXPIRY_MINUTES` | Masa berlaku kode QRIS dalam menit | `15` |
  
 ### Lupa password
 Lupa password ditangani lewat admin, bukan lewat email:
@@ -102,6 +105,22 @@ Rute reset lewat email bawaan Laravel (`/lupa-password` dan `/reset-password/{to
 Perintah `php artisan orders:auto-complete` menyelesaikan pesanan yang sudah dikirim lebih dari `TANIMART_AUTO_COMPLETE_DAYS` hari. Perintah ini dijadwalkan setiap jam di `routes/console.php`, tetapi jadwal hanya berjalan jika scheduler aktif:
 - Lokal: buka terminal kedua dan jalankan `php artisan schedule:work`, atau jalankan perintahnya manual.
 - Server: tambahkan cron `* * * * * php /path/ke/proyek/artisan schedule:run`.
+### Pembayaran QRIS (Midtrans)
+Pembeli dapat membayar dengan QRIS lewat Midtrans Core API. Pilihan ini hanya muncul di checkout jika `MIDTRANS_SERVER_KEY` terisi.
+
+Mengaktifkan di lokal (sandbox):
+1. Buat akun di `dashboard.sandbox.midtrans.com`, lalu salin **Server Key** dari menu Settings, Access Keys.
+2. Isi `.env`: `MIDTRANS_SERVER_KEY=SB-Mid-server-...` dan `MIDTRANS_IS_PRODUCTION=false`, lalu jalankan `php artisan config:clear`. Jangan pernah meng-commit `.env`.
+3. Checkout dengan metode **QRIS (Midtrans)**. Kode QR tampil di halaman detail pesanan dan halaman memeriksa status pembayaran setiap 5 detik.
+4. Untuk mencoba pembayaran, buka simulator QRIS Midtrans di `simulator.sandbox.midtrans.com/qris/index`, tempel URL gambar QR atau kode QR-nya, lalu bayar. Status berubah otomatis menjadi Dikonfirmasi.
+
+Alur dan aturan:
+- Satu keranjang berisi produk dari beberapa petani tetap dipecah menjadi satu pesanan per petani, jadi tiap pesanan punya kode QRIS sendiri.
+- Pembayaran QRIS dikonfirmasi otomatis oleh Midtrans. Petani tidak mengonfirmasi manual, dan pesanan baru bisa dikonfirmasi petani setelah dibayar.
+- Kode QRIS kedaluwarsa sesuai `MIDTRANS_QRIS_EXPIRY_MINUTES`. Pembeli dapat menekan **Buat QRIS Baru** selama pesanan masih Pending.
+- Pesanan yang belum dibayar lalu dibatalkan atau ditolak ikut dibatalkan di Midtrans. Pesanan yang sudah dibayar tidak dapat dibatalkan pembeli, dan pengembalian dana dilakukan lewat dashboard Midtrans.
+- Selain polling, Midtrans dapat memberi tahu server lewat `POST /midtrans/notification` (tanda tangan diverifikasi). Di lokal URL ini tidak terjangkau dari internet, jadi polling yang dipakai. Untuk mencoba notifikasi, gunakan tunnel seperti ngrok lalu isi **Payment Notification URL** di dashboard Midtrans dengan `https://<alamat-ngrok>/midtrans/notification`.
+
 ## Menjalankan test
 Test memakai SQLite in-memory sehingga tidak menyentuh database MySQL Anda. Ekstensi `pdo_sqlite` harus aktif.
  
@@ -151,7 +170,7 @@ flowchart LR
 | Folder | Isi |
 |---|---|
 | `routes/web.php` | Login, register, logout, dan pengalihan `/dashboard` sesuai peran |
-| `routes/modules/` | Route fitur per modul: `1-akun-admin.php`, `2-produk.php`, `3-belanja.php`, `4-pesanan-masuk.php` |
+| `routes/modules/` | Route fitur per modul: `1-akun-admin.php`, `2-produk.php`, `3-belanja.php`, `4-pesanan-masuk.php`, `5-midtrans.php` |
 | `app/Http/Controllers/` | Dikelompokkan per peran: `Admin/`, `Petani/`, `Pembeli/`, `Auth/`. Logika laporan bersama ada di `Concerns/BuildsSalesReport.php` |
 | `app/Http/Middleware/` | `RoleMiddleware` (membatasi akses per peran, menolak akun nonaktif) dan `EnsurePasswordChanged` (memaksa ganti password setelah direset admin) |
 | `app/Http/Requests/` | `ProductRequest` untuk validasi produk |
