@@ -43,7 +43,7 @@
             <section class="card">
                 <div class="card-body">
                     <h2 class="h6 fw-bold text-brand-dark">Pembayaran</h2>
-                    <p class="mb-0">{{ $payment?->method === 'cod' ? 'COD' : 'Transfer Bank' }} · <x-badge :status="$payment?->status ?? 'menunggu'" /></p>
+                    <p class="mb-0">{{ $payment?->methodLabel(true) ?? 'Transfer Bank' }} · <x-badge :status="$payment?->status ?? 'menunggu'" /></p>
                     @if ($payment?->proof_image)
                         <a href="{{ asset('storage/'.$payment->proof_image) }}" target="_blank" rel="noopener" class="d-inline-block mt-2">Lihat bukti</a>
                     @endif

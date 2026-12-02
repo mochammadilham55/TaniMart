@@ -19,4 +19,7 @@ Route::middleware(['auth', 'role:pembeli'])->prefix('pembeli')->name('pembeli.')
     Route::post('/pesanan/{order}/bukti', [Pembeli\OrderController::class, 'uploadProof'])->name('orders.proof');
     Route::patch('/pesanan/{order}/batal', [Pembeli\OrderController::class, 'cancel'])->name('orders.cancel');
     Route::patch('/pesanan/{order}/selesai', [Pembeli\OrderController::class, 'complete'])->name('orders.complete');
+
+    Route::post('/pesanan/{order}/qris', [Pembeli\OrderController::class, 'qris'])->name('orders.qris');
+    Route::get('/pesanan/{order}/qris/status', [Pembeli\OrderController::class, 'qrisStatus'])->middleware('throttle:60,1')->name('orders.qris.status');
 });

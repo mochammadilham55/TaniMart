@@ -59,6 +59,9 @@ class PaymentController extends Controller
         if ($payment->method === 'cod') {
             return 'Pembayaran COD dikonfirmasi otomatis saat pembeli menerima pesanan.';
         }
+        if ($payment->isQris()) {
+            return 'Pembayaran QRIS dikonfirmasi otomatis oleh Midtrans saat pembeli membayar.';
+        }
         if ($payment->order->status !== Order::STATUS_PENDING) {
             return 'Pesanan sudah tidak berstatus Pending.';
         }

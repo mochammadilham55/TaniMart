@@ -23,7 +23,7 @@
                             <td class="fw-medium"><a href="{{ route('petani.orders.show', $p->order_id) }}" class="text-decoration-none">#{{ $p->order_id }}</a>
                                 <span class="d-block small fw-normal text-secondary">{{ $p->order->buyer->name }}</span></td>
                             <td>Rp {{ number_format($p->amount, 0, ',', '.') }}</td>
-                            <td>{{ $p->method === 'cod' ? 'COD' : 'Transfer' }}</td>
+                            <td>{{ $p->methodLabel() }}</td>
                             <td>
                                 @if ($p->proof_image)
                                     <a href="{{ asset('storage/'.$p->proof_image) }}" target="_blank" rel="noopener">Lihat bukti</a>
@@ -31,9 +31,9 @@
                             </td>
                             <td><x-badge :status="$p->status" /></td>
                             <td>
-                                @if ($p->method === 'cod')
+                                @if ($p->method === 'cod' || $p->isQris())
                                     @if ($p->status === 'menunggu')
-                                        <span class="small text-secondary d-block text-end">Otomatis saat pesanan diterima</span>
+                                        <span class="small text-secondary d-block text-end">{{ $p->isQris() ? 'Otomatis saat pembeli membayar' : 'Otomatis saat pesanan diterima' }}</span>
                                     @endif
                                 @elseif ($p->status === 'menunggu' && $p->order->status === 'pending' && $p->proof_image)
                                     <div class="d-flex justify-content-end gap-2">
