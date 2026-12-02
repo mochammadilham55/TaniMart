@@ -8,8 +8,8 @@ Route::middleware(['auth', 'role:pembeli'])->prefix('pembeli')->name('pembeli.')
 
     Route::get('/keranjang', [Pembeli\CartController::class, 'index'])->name('cart.index');
     Route::post('/keranjang/{product:slug}', [Pembeli\CartController::class, 'store'])->name('cart.store');
-    Route::patch('/keranjang/{cart}', [Pembeli\CartController::class, 'update'])->name('cart.update');
-    Route::delete('/keranjang/{cart}', [Pembeli\CartController::class, 'destroy'])->name('cart.destroy');
+    Route::patch('/{cart}/keranjang', [Pembeli\CartController::class, 'update'])->name('cart.update');
+    Route::delete('/{cart}/keranjang', [Pembeli\CartController::class, 'destroy'])->name('cart.destroy');
 
     Route::get('/checkout', [Pembeli\CheckoutController::class, 'create'])->name('checkout.create');
     Route::post('/checkout', [Pembeli\CheckoutController::class, 'store'])->name('checkout.store');
