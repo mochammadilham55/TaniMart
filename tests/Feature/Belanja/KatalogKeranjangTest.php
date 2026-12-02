@@ -108,13 +108,13 @@ class KatalogKeranjangTest extends TestCase
         $buyer = $this->user('pembeli', 'b@t.test');
         $cart = Cart::create(['user_id' => $buyer->id, 'product_id' => $p->id, 'quantity' => 1]);
 
-        $this->actingAs($buyer)->patch("/pembeli/keranjang/{$cart->id}", ['quantity' => 99]);
+        $this->actingAs($buyer)->patch("/pembeli/{$cart->id}/keranjang", ['quantity' => 99]);
         $this->assertSame(10, $cart->fresh()->quantity);
 
-        $this->patch("/pembeli/keranjang/{$cart->id}", ['quantity' => 2]);
+        $this->patch("/pembeli/{$cart->id}/keranjang", ['quantity' => 2]);
         $this->get('/pembeli/keranjang')->assertOk()->assertSee('Rp 10.000');
 
-        $this->delete("/pembeli/keranjang/{$cart->id}");
+        $this->delete("/pembeli/{$cart->id}/keranjang");
         $this->assertSame(0, Cart::count());
     }
 
@@ -125,8 +125,8 @@ class KatalogKeranjangTest extends TestCase
         $intruder = $this->user('pembeli', 'i@t.test');
         $cart = Cart::create(['user_id' => $owner->id, 'product_id' => $p->id, 'quantity' => 1]);
 
-        $this->actingAs($intruder)->patch("/pembeli/keranjang/{$cart->id}", ['quantity' => 5])->assertNotFound();
-        $this->delete("/pembeli/keranjang/{$cart->id}")->assertNotFound();
+        $this->actingAs($intruder)->patch("/pembeli/{$cart->id}/keranjang", ['quantity' => 5])->assertNotFound();
+        $this->delete("/pembeli/{$cart->id}/keranjang")->assertNotFound();
         $this->assertSame(1, $cart->fresh()->quantity);
     }
 }
